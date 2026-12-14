@@ -1,0 +1,5 @@
+# False positives in the initial commit, reviewed by the maintainer: a placeholder WPA key,
+# a resource name in a field called "key", and a localhost curl example in the vendored API spec.
+5bc791953b1c9dd547d6ab9ea13058014a7e33eb:src/omada_migrator/quirks.py:generic-api-key:50
+5bc791953b1c9dd547d6ab9ea13058014a7e33eb:src/omada_migrator/registry.py:generic-api-key:246
+5bc791953b1c9dd547d6ab9ea13058014a7e33eb:src/omada_migrator/openapi_spec.json:curl-auth-header:219991
