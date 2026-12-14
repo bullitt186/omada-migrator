@@ -15,6 +15,20 @@ FORCE_LIST_RESOURCES: set[str] = {
 }
 
 
+MISSING_PSK = (
+    "WLAN key could not be read from the source, so this SSID is not migrated. "
+    "Read the source again, or create the SSID on the target by hand."
+)
+
+
+def missing_psk(resource_key: str, payload: dict[str, Any]) -> bool:
+    """WPA-Personal SSID without its key: list endpoints omit it, and the detail read can fail."""
+    if "ssids" not in resource_key or payload.get("security") != 3:
+        return False
+    psk = payload.get("pskSetting")
+    return not (isinstance(psk, dict) and psk.get("securityKey"))
+
+
 def apply_write_quirks(resource_key: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Apply resource-specific payload transformations before write."""
     result = dict(payload)
@@ -43,15 +57,6 @@ def apply_write_quirks(resource_key: str, payload: dict[str, Any]) -> dict[str, 
         # pmfMode=0 invalid on fusion
         if result.get("pmfMode") == 0:
             result["pmfMode"] = 3
-        # WPA-Personal requires pskSetting; list endpoints don't return it
-        # ponytail: default to WPA2-PSK/Auto with placeholder key, user changes post-migration
-        if result.get("security") == 3 and "pskSetting" not in result:
-            result["pskSetting"] = {
-                "securityKey": "Migrated12345678",
-                "versionPsk": 2,
-                "encryptionPsk": 1,
-                "gikRekeyPskEnable": False,
-            }
         # 6GHz (bit 2) requires WPA3-SAE; strip it for WPA2 SSIDs
         band = result.get("band", 0)
         psk_ver = (

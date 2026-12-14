@@ -21,7 +21,7 @@ from .auth import (
 )
 from .config import ConfigStore
 from .diff import diff_resource
-from .quirks import READ_EXTRA_PARAMS, apply_write_quirks
+from .quirks import MISSING_PSK, READ_EXTRA_PARAMS, apply_write_quirks, missing_psk
 from .registry import ResourceRegistry
 from .schema_meta import SchemaMeta
 from .snapshot import load_snapshot, save_snapshot
@@ -693,6 +693,8 @@ async def create_plan(req: WriteRequest):
                 "payload": payload,
             }
         )
+        if missing_psk(op["resource_key"], payload):
+            plan_items[-1]["blocked"] = MISSING_PSK
 
     return {"plan": plan_items}
 
@@ -825,6 +827,7 @@ async def execute_write_plan(req: WriteRequest):
             return values[0] if values else None
 
         ops_list: list[WriteOp] = []
+        failures: list[dict[str, Any]] = []
         for op in req.operations:
             entry = registry.get(op["resource_key"])
             if not entry:
@@ -832,6 +835,10 @@ async def execute_write_plan(req: WriteRequest):
 
             op_type = OpType(op["op_type"])
             payload = apply_write_quirks(op["resource_key"], op.get("payload", {}))
+            # Fail safe: never write a WPA network without its real key
+            if missing_psk(op["resource_key"], payload):
+                failures.append({"name": op.get("object_name", "unnamed"), "reason": MISSING_PSK})
+                continue
             # Safe cutover: disable DHCP on lan-networks when creating disabled
             if req.cutover_mode == "create_disabled" and "lan-networks" in op["resource_key"]:
                 for dhcp_key in ("dhcpSetting", "dhcpSettings"):
@@ -886,7 +893,6 @@ async def execute_write_plan(req: WriteRequest):
         # Retry-until-stable with progress
         queue = list(ops_list)
         succeeded = 0
-        failures: list[dict[str, Any]] = []
         pass_num = 0
 
         while queue:

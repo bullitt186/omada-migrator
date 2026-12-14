@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Fixed
 
+- A WPA-Personal SSID whose key could not be read from the source is no longer written with a
+  fixed placeholder key from the public code. The write preview marks it as not migratable and
+  the run reports it as failed; an existing SSID on the target keeps its key. **If you migrated
+  with an earlier version, check your SSIDs for the key `Migrated12345678` and change it.**
 - An installed package (`pip install .` or the wheel) serves the web UI and has the bundled
   OpenAPI spec; only an editable install had them (#12).
 - Reading a site with an unknown profile answers 404 before the event stream starts instead of
