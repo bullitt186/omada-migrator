@@ -1052,6 +1052,11 @@ function formatFieldVal(v) {
 
 document.getElementById('m-hide-identical').addEventListener('change', () => renderMigrateDiff('site'));
 
+// Mirrors missing_psk() in quirks.py
+function missingPsk(op) {
+  return op.resource_key.includes('ssids') && op.payload.security === 3 && !op.payload.pskSetting?.securityKey;
+}
+
 function updateMigratePlan() {
   selectedOps = [];
   document.querySelectorAll('#m-diff-content input[type=checkbox]:checked').forEach(cb => {
@@ -1078,7 +1083,7 @@ function updateMigratePlan() {
     section.classList.add('hidden');
   } else {
     section.classList.remove('hidden');
-    preview.innerHTML = selectedOps.map(op => `<div class="plan-item"><span class="op ${op.op_type}">${op.op_type}</span><span>${humanKey(op.resource_key)}</span><span>${escHtml(op.object_name)}</span></div>`).join('');
+    preview.innerHTML = selectedOps.map(op => `<div class="plan-item"><span class="op ${op.op_type}">${op.op_type}</span><span>${humanKey(op.resource_key)}</span><span>${escHtml(op.object_name)}</span>${missingPsk(op) ? '<span style="color:#ff2954">Not migratable: WLAN key could not be read</span>' : ''}</div>`).join('');
   }
 }
 
